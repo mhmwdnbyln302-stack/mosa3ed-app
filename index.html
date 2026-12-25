@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>المساعد الذكي - مسابقة الوزارة</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--txt:#1e293b;--pri:#2563eb;--sub:#64748b;--bd:#e2e8f0}
+.dark{--bg:#0f172a;--card:#1e293b;--txt:#f8fafc;--pri:#3b82f6;--sub:#94a3b8;--bd:#334155}
+body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--txt);padding:12px;transition:.2s}
+.box{max-width:480px;margin:auto;background:var(--card);padding:14px;border-radius:14px;border:1px solid var(--bd);margin-bottom:12px}
+h2,h3,h4{margin:0 0 8px}
+button,input,select{width:100%;padding:9px;margin:4px 0;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--txt);box-sizing:border-box;font-family:inherit;font-size:14px}
+button{background:var(--pri);color:#fff;border:none;font-weight:bold;cursor:pointer}
+.sec{background:#475569}.grn{background:#16a34a}.red{background:#dc2626}.amb{background:#d97706}
+.row{display:flex;gap:6px;align-items:center}
+.hide{display:none}
+.badge{background:#f59e0b;color:#000;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:bold;white-space:nowrap}
+.vault-badge{background:#0ea5e9;color:#fff;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:bold;white-space:nowrap}
+.paper{background:var(--bg);padding:10px;border-right:4px solid var(--pri);border-radius:6px;margin:8px 0;font-size:13px;line-height:1.6}
+nav{display:flex;gap:5px;margin-bottom:10px;max-width:480px;margin-inline:auto}
+nav button{padding:8px 6px;font-size:13px;white-space:nowrap}
+.sub-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0}
+.sub-row span{width:44%;font-size:14px;font-weight:500}
+.sub-row input,.sub-row select{width:56%;margin:0}
+.icon-btn{width:44px;min-width:44px;padding:9px 0;font-size:16px;text-align:center}
+.preview{max-width:100%;max-height:140px;border-radius:8px;margin-top:6px;border:1px solid var(--bd)}
+.week-day{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px dashed var(--bd);font-size:13px;gap:6px}
+.week-day:last-child{border-bottom:none}
+.top-btn{width:auto;padding:6px 10px;font-size:12px;white-space:nowrap}
+.alarm-banner{background:#dc2626;color:#fff;padding:12px;border-radius:12px;margin-bottom:12px;text-align:center;font-weight:bold}
+.secret-note{font-size:12px;color:#dc2626;font-weight:bold;margin:2px 0 6px}
+.wipe-alert{background:#fef3c7;color:#92400e;border:1px solid #f59e0b;padding:10px;border-radius:10px;margin-bottom:10px;font-size:13px;font-weight:bold}
+.dark .wipe-alert{background:#451a03;color:#fde68a;border-color:#d97706}
+footer{max-width:480px;margin:16px auto 6px;text-align:center;font-size:13px;color:var(--sub);line-height:1.7}
+footer b{color:var(--txt)}
+</style>
+</head>
+<body>
+
+<!-- بنر إيقاف المنبه المستمر -->
+<div id="alarmBanner" class="box alarm-banner hide">
+  <div>🔔 المنبه شغال بصوت عالي! انتهى وقت المذاكرة</div>
+  <button class="sec" style="margin-top:8px;background:#fff;color:#dc2626" onclick="stopAlarm()">🔕 إيقاف المنبه</button>
+</div>
+
+<!-- الشريط العلوي -->
+<div class="box row" style="justify-content:space-between">
+  <div class="row">
+    <button id="logoutBtn" class="top-btn red hide" onclick="logout()">🚪 خروج</button>
+    <b style="font-size:15px">🤖 المساعد الذكي</b>
+  </div>
+  <button class="top-btn sec" onclick="document.body.classList.toggle('dark')">🌙 ليلي</button>
+</div>
+
+<!-- شاشة الدخول -->
+<div id="loginView" class="box">
+  <h3>تسجيل الدخول</h3>
+  <select id="role" onchange="syncLoginUI()">
+    <option value="student">طالب (الاسم ثلاثي + رمز 6 إلى 10 أرقام)</option>
+    <option value="parent">ولي أمر (متابعة طالب)</option>
+  </select>
+  <div id="parentStudentNote" class="paper hide" style="border-color:#d97706">
+    <b>متابعة حساب الطالب:</b> اكتب اسم الطالب الثلاثي ورمزه (من 6 إلى 10 أرقام) للدخول.
+  </div>
+  <input id="uName" placeholder="الاسم ثلاثي (اسم الطالب)">
+  <input id="uPin" type="number" placeholder="رمز الطالب (من 6 إلى 10 أرقام)" onfocus="showSecret()">
+  <div id="secretMsg" class="secret-note hide">🔒 سر للغاية لم يُطلع إلا للأب</div>
+  <button onclick="login()">دخول</button>
+  <p id="lMsg" style="color:#dc2626;font-size:13px;margin:4px 0 0"></p>
+</div>
+
+<!-- واجهة الطالب -->
+<div id="studentView" class="hide">
+  <div id="studentWipeAlert" class="box wipe-alert hide"></div>
+  <div class="box row" style="justify-content:space-between;flex-wrap:wrap">
+    <span id="sWelcome" style="font-weight:bold"></span>
+    <div class="row" style="width:auto">
+      <span class="badge">⭐ <span id="pts">0</span> / <span id="goal">100</span></span>
+      <span class="vault-badge">📦 الصندوق: <span id="vaultPts">0</span></span>
+    </div>
+  </div>
+
+  <nav>
+    <button onclick="tab('tGrades')">📊 الدرجات والجدول والمؤقت</button>
+    <button onclick="tab('tAI')">📸 تلخيص وأسئلة</button>
+    <button onclick="tab('tPin')">🔑 تغيير الرمز</button>
+  </nav>
+
+  <!-- تبويب الدرجات والجدول والمؤقت -->
+  <div id="tGrades" class="box">
+    <h3>تحليل الدرجات</h3>
+    <select id="gradeSel" onchange="renderSubs()">
+      <option value="1">الصف الأول الثانوي</option>
+      <option value="2">الصف الثاني الثانوي</option>
+      <option value="3">الصف الثالث الثانوي</option>
+    </select>
+    <div id="subsDiv"></div>
+
+    <div class="sub-row" style="margin-top:8px">
+      <span>وضع المذاكرة</span>
+      <select id="studyMode" onchange="toggleExamSub()">
+        <option value="normal">أيام عادية</option>
+        <option value="exam">أيام امتحانات (مكثف)</option>
+      </select>
+    </div>
+    <div id="examSubRow" class="sub-row hide">
+      <span>غداً امتحان مادة</span>
+      <div class="row" style="width:56%;margin:0">
+        <select id="examSub" style="margin:0"></select>
+        <button id="examToggleBtn" type="button" class="top-btn grn" onclick="toggleExamActive()">مفعّل</button>
+      </div>
+    </div>
+    <div class="sub-row">
+      <span>عدد ساعات المذاكرة اليومية</span>
+      <input id="studyHrs" type="number" min="1" max="14" value="4" placeholder="مثلاً 4">
+    </div>
+
+    <button onclick="analyze()">تحليل وإنشاء جدول الأسبوع</button>
+    <div id="planOut"></div>
+
+    <!-- المؤقت المدمج داخل الصفحة -->
+    <hr style="border:none;border-top:1px solid var(--bd);margin:14px 0">
+    <h4>⏱ مؤقت المذاكرة (يعمل والشاشة مغلقة)</h4>
+    <div class="row">
+      <input id="tMin" type="number" min="1" value="60" placeholder="المدة بالدقائق" style="width:110px">
+      <div id="tDisp" style="flex:1;text-align:center;font-size:26px;font-weight:bold">00:00</div>
+    </div>
+    <div class="row">
+      <button class="grn" onclick="startTimer()">ابدأ</button>
+      <button class="red" onclick="stopTimer()">إيقاف</button>
+    </div>
+    <button class="sec" onclick="addStudyMinutes(60)">+ محاكاة إنهاء 60 دقيقة (+10 نقط)</button>
+    <div id="ptProgress" style="font-size:12px;color:var(--sub);margin-top:4px"></div>
+
+    <!-- إضافة مذاكرة ليوم محدد مع تايمر -->
+    <hr style="border:none;border-top:1px solid var(--bd);margin:14px 0">
+    <h4>➕ إضافة مذاكرة ليوم محدد (مع تايمر)</h4>
+    <div class="row">
+      <select id="cusDay">
+        <option>السبت</option><option>الأحد</option><option>الإثنين</option>
+        <option>الثلاثاء</option><option>الأربعاء</option><option>الخميس</option><option>الجمعة</option>
+      </select>
+      <input id="cusSub" placeholder="المادة">
+      <input id="cusHrs" type="number" min="1" max="10" value="2" style="width:85px" placeholder="ساعات">
+    </div>
+    <button class="grn" onclick="addCustomTask()">إضافة للجدول</button>
+    <div id="cusList"></div>
+
+    <hr style="border:none;border-top:1px solid var(--bd);margin:12px 0">
+    <label style="font-size:13px;display:flex;align-items:center;gap:6px">
+      <input type="checkbox" style="width:auto" onchange="sleepBox.classList.toggle('hide')">
+      إضافة جدول النوم والحياة اليومية (اختياري)
+    </label>
+    <div id="sleepBox" class="hide paper">
+      <b>جدول الحياة اليومية المقترح:</b><br>
+      • النوم: 11:00 م – 7:00 ص (8 ساعات)<br>
+      • المدرسة/الدروس: 8:00 ص – 2:00 م<br>
+      • راحة وغداء: 2:00 م – 4:00 م
+    </div>
+  </div>
+
+  <!-- تبويب المساعد الذكي -->
+  <div id="tAI" class="box hide">
+    <h3>تصوير وتلخيص الدرس (Offline)</h3>
+    <div class="row">
+      <input id="lesTitle" placeholder="اكتب عنوان الدرس لتلخيصه...">
+      <button class="icon-btn sec" title="تصوير بالكاميرا" onclick="sumCam.click()">📷</button>
+      <button class="icon-btn sec" title="اختيار من الملفات" onclick="sumFile.click()">🖼️</button>
+    </div>
+    <input id="sumCam" type="file" accept="image/*" capture="environment" class="hide" onchange="previewImg(this,'sumPrev')">
+    <input id="sumFile" type="file" accept="image/*" class="hide" onchange="previewImg(this,'sumPrev')">
+    <img id="sumPrev" class="preview hide" alt="معاينة الدرس">
+    <button onclick="summarize()">لخّص واعمل ورقتين مراجعة</button>
+    <div id="sumOut"></div>
+
+    <hr style="border:none;border-top:1px solid var(--bd);margin:14px 0">
+
+    <h3>حل أسئلة بالذكاء الاصطناعي</h3>
+    <div class="row">
+      <input id="qIn" placeholder="اكتب سؤالك هنا...">
+      <button class="icon-btn sec" title="تصوير السؤال" onclick="qCam.click()">📷</button>
+      <button class="icon-btn sec" title="اختيار صورة سؤال" onclick="qFile.click()">🖼️</button>
+    </div>
+    <input id="qCam" type="file" accept="image/*" capture="environment" class="hide" onchange="previewImg(this,'qPrev')">
+    <input id="qFile" type="file" accept="image/*" class="hide" onchange="previewImg(this,'qPrev')">
+    <img id="qPrev" class="preview hide" alt="معاينة السؤال">
+    <button onclick="askAI()">حل السؤال</button>
+    <div id="qOut" class="paper hide"></div>
+  </div>
+
+  <!-- تبويب تغيير الرمز -->
+  <div id="tPin" class="box hide">
+    <h3>🔑 تغيير رمز الطالب</h3>
+    <div class="secret-note">🔒 سر للغاية لم يُطلع إلا للأب — الرمز من 6 إلى 10 أرقام (النقاط محفوظة)</div>
+    <input id="oldPin" type="number" placeholder="الرمز الحالي">
+    <input id="newPin" type="number" placeholder="الرمز الجديد (6 إلى 10 أرقام)">
+    <input id="confPin" type="number" placeholder="تأكيد الرمز الجديد">
+    <button class="grn" onclick="changeStudentPin()">حفظ الرمز الجديد</button>
+    <p id="pinMsg" style="font-size:13px;margin:6px 0 0"></p>
+  </div>
+</div>
+
+<!-- واجهة ولي الأمر -->
+<div id="parentView" class="hide">
+  <div class="box">
+    <h3>👨‍👩‍👦 لوحة متابعة ولي الأمر</h3>
+    <div id="pReport" class="paper"></div>
+    <div id="logBox" class="paper" style="border-color:#2563eb"></div>
+    <div id="rewardBox" class="paper" style="border-color:#f59e0b"></div>
+    <div id="rewardMsg" class="paper hide" style="border-color:#16a34a"></div>
+    <button id="claimLightBtn" class="grn hide" onclick="claimLightReward()">✅ حصل على المكافأة الخفيفة (نقل 100 للصندوق)</button>
+    <button id="claimRewardBtn" class="amb hide" onclick="claimGoalReward()">🏆 حصل على المكافأة الكبرى (نقل الرصيد للصندوق)</button>
+    <button class="red" onclick="clearPointsByParent()">📦 نقل نقاط الطالب إلى الصندوق</button>
+
+    <hr style="border:none;border-top:1px solid var(--bd);margin:12px 0">
+    <h4>📈 تحديث تحسن ابنك في مادة</h4>
+    <div class="row">
+      <select id="improveSub"></select>
+      <input id="improveScore" type="number" min="0" max="100" placeholder="الدرجة / 100" style="width:120px">
+    </div>
+    <button onclick="updateSubjectGrade()">حفظ درجة التحسن</button>
+
+    <label style="font-size:13px;display:block;margin-top:10px">تعديل هدف المكافأة:</label>
+    <div class="row">
+      <button onclick="setGoal(100)">100 نقطة (مكافأة خفيفة)</button>
+      <button class="amb" onclick="setGoal(1000)">1000 نقطة (مكافأة عالية جداً)</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <b>عمل الطالب محمود نبيل محمد</b><br>
+  مدرسة طحا الثانوية المشتركة
+</footer>
+
+<script>
+const SUBS={
+  1:["عربي","إنجليزي","علوم متكاملة","فلسفة ومنطق","تاريخ","رياضيات"],
+  2:["عربي","إنجليزي","رياضيات","فيزياء","كيمياء","أحياء","تاريخ","جغرافيا"],
+  3:["عربي","إنجليزي","رياضيات","أحياء","فيزياء","تاريخ","كيمياء","جغرافيا"]
+};
+const DAYS=["السبت","الأحد","الإثنين","الثلاثاء","الأربعاء","الخميس"];
+let db=JSON.parse(localStorage.getItem('smartEdu')||'{"student":null,"pts":0,"vaultPts":0,"goal":100,"mins":0,"pendingMins":0,"solved":0,"scores":{},"weak":[],"strong":[],"custom":[],"logs":[],"wipeNotice":null}');
+if(!db.custom) db.custom=[];
+if(!db.scores) db.scores={};
+if(!db.logs) db.logs=[];
+if(!db.vaultPts) db.vaultPts=0;
+if(!db.pendingMins) db.pendingMins=0;
+let timerInt=null, alarmInt=null, audioCtx=null, examActive=true, inStudentSession=false;
+
+function save(){localStorage.setItem('smartEdu',JSON.stringify(db))}
+function nowStr(){return new Date().toLocaleString('ar-EG',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'numeric'})}
+function isValidPin(p){return /^\d{6,10}$/.test(p)}
+function isTripleName(n){return n.split(/\s+/).filter(Boolean).length>=3}
+
+function showSecret(){
+  secretMsg.classList.toggle('hide', role.value!=='student');
+}
+
+function syncLoginUI(){
+  const isParent=role.value==='parent';
+  parentStudentNote.classList.toggle('hide',!isParent);
+  secretMsg.classList.toggle('hide',isParent);
+  uName.placeholder=isParent?'اسم الطالب الثلاثي':'الاسم ثلاثي';
+  uPin.placeholder=isParent?'رمز الطالب (6 إلى 10 أرقام)':'رمز من 6 إلى 10 أرقام';
+  if(!isParent && db.student){
+    uName.value=db.student.name;
+    uPin.value=db.student.pin;
+  }
+}
+
+function logEnter(){
+  db.logs.unshift({in:nowStr(),out:'ما زال داخل التطبيق'});
+  if(db.logs.length>10) db.logs=db.logs.slice(0,10);
+  save();
+}
+function logExit(){
+  if(db.logs.length && db.logs[0].out==='ما زال داخل التطبيق'){
+    db.logs[0].out=nowStr();
+    save();
+  }
+}
+
+function login(){
+  const r=role.value, n=uName.value.trim(), p=uPin.value.trim();
+  if(!isTripleName(n)) return lMsg.innerText="اكتب الاسم ثلاثي.";
+  if(!isValidPin(p)) return lMsg.innerText="الرمز لازم يكون من 6 إلى 10 أرقام فقط.";
+
+  if(r==='student'){
+    if(db.student){
+      if(db.student.pin!==p) return lMsg.innerText="الرمز غير صحيح! استخدم رمز الطالب الحالي أو غيّره من الداخل.";
+      if(db.student.name!==n) return lMsg.innerText="اسم الطالب غير مطابق للحساب المسجل.";
+    }else{
+      db.student={name:n,pin:p};
+      save();
+    }
+    lMsg.innerText="";
+    logEnter();
+    openStudent();
+  }else{
+    if(!db.student) return lMsg.innerText="لا يوجد طالب مسجل بعد.";
+    if(db.student.name!==n || db.student.pin!==p) return lMsg.innerText="تأكد من اسم الطالب الثلاثي ورمزه (6 إلى 10 أرقام).";
+    lMsg.innerText="";
+    openParent();
+  }
+}
+
+function changeStudentPin(){
+  const cur=oldPin.value.trim(), nxt=newPin.value.trim(), conf=confPin.value.trim();
+  if(!db.student || cur!==db.student.pin){
+    pinMsg.style.color='#dc2626';
+    pinMsg.innerText="الرمز الحالي غير صحيح.";
+    return;
+  }
+  if(!isValidPin(nxt)){
+    pinMsg.style.color='#dc2626';
+    pinMsg.innerText="الرمز الجديد لازم يكون من 6 إلى 10 أرقام فقط.";
+    return;
+  }
+  if(nxt!==conf){
+    pinMsg.style.color='#dc2626';
+    pinMsg.innerText="تأكيد الرمز الجديد غير متطابق.";
+    return;
+  }
+  db.student.pin=nxt;
+  save();
+  oldPin.value=""; newPin.value=""; confPin.value="";
+  sWelcome.innerText=`أهلاً ${db.student.name} (${db.student.pin})`;
+  pinMsg.style.color='#16a34a';
+  pinMsg.innerText="✅ تم تغيير رمز الطالب بنجاح (النقاط والصندوق محفوظة كما هي).";
+}
+
+function logout(){
+  if(inStudentSession) logExit();
+  inStudentSession=false;
+  studentView.classList.add('hide');
+  parentView.classList.add('hide');
+  logoutBtn.classList.add('hide');
+  loginView.classList.remove('hide');
+  uName.value=""; uPin.value=""; lMsg.innerText="";
+  syncLoginUI();
+}
+
+function renderWipeNotice(){
+  if(db.wipeNotice){
+    studentWipeAlert.classList.remove('hide');
+    studentWipeAlert.innerHTML=`📦 ولي الأمر داس مسح/مكافأة عندما كانت <b>${db.wipeNotice.oldPts}</b> نقطة وتم نقلها إلى صندوق النقاط (${db.wipeNotice.reason} - ${db.wipeNotice.time}).`;
+  }else{
+    studentWipeAlert.classList.add('hide');
+  }
+}
+
+function updatePointsUI(){
+  pts.innerText=db.pts;
+  vaultPts.innerText=db.vaultPts;
+  goal.innerText=db.goal;
+  const rem=60-(db.pendingMins%60);
+  ptProgress.innerText=`تقدم النقاط: متبقي ${rem===60?60:rem} دقيقة للحصول على +10 نقط`;
+  renderWipeNotice();
+}
+
+function recomputeWeakStrong(){
+  const entries=Object.entries(db.scores);
+  db.strong=entries.filter(([,v])=>v>=80).map(([k])=>k);
+  db.weak=entries.filter(([,v])=>v<80).map(([k])=>k);
+}
+
+function openStudent(){
+  inStudentSession=true;
+  loginView.classList.add('hide'); parentView.classList.add('hide');
+  studentView.classList.remove('hide'); logoutBtn.classList.remove('hide');
+  sWelcome.innerText=`أهلاً ${db.student.name} (${db.student.pin})`;
+  updatePointsUI();
+  renderSubs(); renderCustom(); toggleExamSub();
+}
+
+function openParent(){
+  inStudentSession=false;
+  loginView.classList.add('hide'); studentView.classList.add('hide');
+  parentView.classList.remove('hide'); logoutBtn.classList.remove('hide');
+  const h=(db.mins/60).toFixed(1);
+  const rewardLabel=db.goal>=1000?'مكافأة عالية جداً':'مكافأة خفيفة';
+  const scoreList=Object.entries(db.scores).map(([s,v])=>`${s}: ${v}/100`).join(' | ');
+  pReport.innerHTML=`<b>تقرير اليوم (يُجهز تلقائياً 10:00 م):</b><br>
+  • الطالب: ${db.student.name} (رمز: ${db.student.pin})<br>
+  • النقاط الحالية: <b>${db.pts}</b> نقطة (الهدف: ${db.goal})<br>
+  • صندوق النقاط المحفوظة: <b>${db.vaultPts}</b> نقطة<br>
+  • مدة المذاكرة: ${h} ساعة (${db.mins} دقيقة)<br>
+  • الأسئلة المحلولة: ${db.solved} سؤال<br>
+  • مواد متفوق فيها: ${db.strong.join('، ')||'لم تُحدد'}<br>
+  • مواد تحتاج تحسين: ${db.weak.join('، ')||'لم تُحدد'}<br>
+  ${scoreList?`• الدرجات المسجلة: ${scoreList}`:''}`;
+
+  const logsHtml=db.logs.length
+    ? db.logs.slice(0,5).map(l=>`• دخول: <b>${l.in}</b> — خروج: <b>${l.out}</b>`).join('<br>')
+    : 'لم يتم تسجيل دخول للطالب بعد.';
+  logBox.innerHTML=`<b>🕒 سجل دخول وخروج الطالب:</b><br>${logsHtml}`;
+
+  const hasLight=db.pts>=100;
+  const hasGoal=db.pts>=db.goal;
+  rewardBox.innerHTML=hasGoal
+    ? `🎉 <b>مبروك!</b> ابنك جمع <b>${db.pts}</b> نقطة — يستحق <b>${rewardLabel}</b>!`
+    : (hasLight
+      ? `✨ ابنك جمع <b>${db.pts}</b> نقطة — يستحق <b>مكافأة خفيفة (100 نقطة)</b>!`
+      : `النقاط الحالية: <b>${db.pts}</b> من ${db.goal} (${rewardLabel}).`);
+  claimLightBtn.classList.toggle('hide',!hasLight);
+  claimRewardBtn.classList.toggle('hide',!hasGoal || db.goal===100);
+
+  const allSubs=Array.from(new Set([...SUBS[gradeSel?.value||1],...Object.keys(db.scores)]));
+  improveSub.innerHTML=allSubs.map(s=>`<option value="${s}">${s}</option>`).join('');
+}
+
+function moveToVault(amount, reason){
+  const oldPts=db.pts;
+  const moved=Math.min(db.pts, amount);
+  db.pts=Math.max(0, db.pts-moved);
+  db.vaultPts+=moved;
+  db.pendingMins=0;
+  db.wipeNotice={oldPts,moved,reason,time:nowStr()};
+  save();
+  updatePointsUI(); openParent();
+  rewardMsg.classList.remove('hide');
+  rewardMsg.innerHTML=`📦 تم نقل <b>${moved}</b> نقطة إلى صندوق النقاط (إجمالي الصندوق: <b>${db.vaultPts}</b>، المتبقي: <b>${db.pts}</b>).`;
+}
+
+function claimLightReward(){moveToVault(100,'حصل على مكافأة خفيفة 100 نقطة')}
+function claimGoalReward(){moveToVault(db.pts,'حصل على المكافأة الكبرى')}
+function clearPointsByParent(){moveToVault(db.pts,'مسح/نقل مباشر من ولي الأمر')}
+
+function updateSubjectGrade(){
+  const s=improveSub.value;
+  const v=Math.max(0,Math.min(100,Number(improveScore.value||0)));
+  if(!s) return;
+  db.scores[s]=v;
+  recomputeWeakStrong();
+  save();
+  improveScore.value="";
+  openParent();
+}
+
+function tab(id){['tGrades','tAI','tPin'].forEach(x=>document.getElementById(x).classList.add('hide'));document.getElementById(id).classList.remove('hide')}
+
+function renderSubs(){
+  const list=SUBS[gradeSel.value];
+  subsDiv.innerHTML=list.map(s=>{
+    const val=db.scores[s]!==undefined?db.scores[s]:'';
+    return `<div class="sub-row"><span>${s}</span><input class="sc" data-s="${s}" type="number" min="0" max="100" value="${val}" placeholder="الدرجة / 100"></div>`;
+  }).join('');
+  examSub.innerHTML=list.map(s=>`<option value="${s}">${s}</option>`).join('');
+}
+function toggleExamSub(){
+  examSubRow.classList.toggle('hide', studyMode.value!=='exam');
+}
+function toggleExamActive(){
+  examActive=!examActive;
+  examToggleBtn.innerText=examActive?'مفعّل':'معطّل';
+  examToggleBtn.className='top-btn '+(examActive?'grn':'sec');
+}
+
+function analyze(){
+  let list=[];
+  document.querySelectorAll('.sc').forEach(i=>{
+    const v=Math.max(0,Math.min(100,Number(i.value||0))), s=i.dataset.s;
+    db.scores[s]=v;
+    list.push({s,v});
+  });
+  recomputeWeakStrong();
+  save();
+  const mode=studyMode.value;
+  const tomorrowSub=examSub.value;
+  const applyExam=mode==='exam' && examActive && tomorrowSub;
+  list.sort((a,b)=>a.v-b.v);
+  if(applyExam){
+    list.sort((a,b)=>(b.s===tomorrowSub)-(a.s===tomorrowSub)||(a.v-b.v));
+  }
+  let hrs=Math.max(1,Number(studyHrs.value||4));
+  if(mode==='exam') hrs=Math.max(hrs,6);
+
+  const weakHrs=Math.ceil(hrs*0.65), revHrs=Math.max(1,hrs-weakHrs);
+  let rows=DAYS.map((d,i)=>{
+    const m1=list[i%list.length].s, m2=list[(i+1)%list.length].s;
+    return `<div class="week-day"><b>${d}</b><span>${m1} (${weakHrs}س) + ${m2} (${revHrs}س)</span></div>`;
+  }).join('');
+  rows+= mode==='exam'
+    ? `<div class="week-day" style="color:#d97706"><b>الجمعة</b><span>مراجعة امتحانات شاملة (${hrs}س)</span></div>`
+    : `<div class="week-day" style="color:#16a34a"><b>الجمعة</b><span>راحة 🌿 (مراجعة خفيفة اختيارية)</span></div>`;
+
+  planOut.innerHTML=`
+  <div class="paper">
+    ${applyExam?`<b>📌 أولوية غداً (امتحان مفعّل):</b> ${tomorrowSub}<br>`:(mode==='exam'?'<b>📌 أولوية امتحان الغد:</b> معطّل<br>':'')}
+    <b>مواد متفوق فيها:</b> ${db.strong.join('، ')||'لا يوجد'}<br>
+    <b>تحتاج تركيز أكثر:</b> ${db.weak.join('، ')||'ممتاز في كل المواد'}
+  </div>
+  <div class="paper" style="border-color:${mode==='exam'?'#d97706':'#16a34a'}">
+    <b>📅 جدول ${mode==='exam'?'أيام الامتحانات':'الأيام العادية'} (${hrs} س/يوم):</b>${rows}
+  </div>`;
+}
+
+function addCustomTask(){
+  const d=cusDay.value, s=cusSub.value.trim(), h=Math.max(1,Number(cusHrs.value||1));
+  if(!s) return;
+  db.custom.push({d,s,h}); save(); cusSub.value=""; renderCustom();
+}
+function renderCustom(){
+  if(!db.custom.length){cusList.innerHTML="";return;}
+  cusList.innerHTML=`<div class="paper" style="border-color:#d97706"><b>مهامك المضافة:</b>`+
+    db.custom.map((t,i)=>`
+    <div class="week-day">
+      <span><b>${t.d}:</b> ${t.s} (${t.h} س)</span>
+      <div class="row" style="width:auto">
+        <button class="top-btn amb" onclick="startTaskTimer(${t.h*60})">⏱️ ابدأ</button>
+        <button class="top-btn red" onclick="delTask(${i})">✕</button>
+      </div>
+    </div>`).join('')+`</div>`;
+}
+function delTask(i){db.custom.splice(i,1);save();renderCustom()}
+function startTaskTimer(mins){tMin.value=mins;startTimer();tDisp.scrollIntoView({behavior:'smooth'})}
+
+function startTimer(){
+  stopAlarm();
+  const mins=Math.max(1,Number(tMin.value||1));
+  localStorage.setItem('tEnd',Date.now()+mins*60000);
+  localStorage.setItem('tMins',mins);
+  runTick();
+}
+function runTick(){
+  clearInterval(timerInt);
+  timerInt=setInterval(()=>{
+    const end=Number(localStorage.getItem('tEnd')||0);
+    const rem=Math.max(0,Math.floor((end-Date.now())/1000));
+    tDisp.innerText=`${String(Math.floor(rem/60)).padStart(2,'0')}:${String(rem%60).padStart(2,'0')}`;
+    if(rem===0&&end){
+      clearInterval(timerInt); localStorage.removeItem('tEnd');
+      addStudyMinutes(Number(localStorage.getItem('tMins')||0));
+      startLoudAlarm();
+    }
+  },500);
+}
+function stopTimer(){clearInterval(timerInt);localStorage.removeItem('tEnd');tDisp.innerText="00:00"}
+
+function playTone(){
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    const osc=audioCtx.createOscillator(), g=audioCtx.createGain();
+    osc.type='sawtooth'; osc.frequency.value=1046; g.gain.value=0.35;
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(); setTimeout(()=>osc.stop(),650);
+  }catch(e){}
+}
+function startLoudAlarm(){
+  alarmBanner.classList.remove('hide');
+  playTone();
+  clearInterval(alarmInt);
+  alarmInt=setInterval(playTone,1100);
+}
+function stopAlarm(){
+  clearInterval(alarmInt); alarmInt=null;
+  alarmBanner.classList.add('hide');
+}
+
+function addStudyMinutes(m){
+  const mins=Math.max(0,Number(m||0));
+  db.mins+=mins;
+  db.pendingMins+=mins;
+  const gained=Math.floor(db.pendingMins/60)*10;
+  if(gained>0){
+    db.pts+=gained;
+    db.pendingMins%=60;
+  }
+  save();
+  if(db.student) updatePointsUI();
+}
+function setGoal(g){db.goal=g;save();openParent()}
+
+function previewImg(input,prevId){
+  const file=input.files[0], img=document.getElementById(prevId);
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{img.src=e.target.result;img.classList.remove('hide')};
+  reader.readAsDataURL(file);
+}
+
+function summarize(){
+  const t=lesTitle.value.trim()||(sumPrev.src&&!sumPrev.classList.contains('hide')?"الدرس المصوّر":"الدرس الحالي");
+  sumOut.innerHTML=`
+  <div class="paper">
+    <b>📄 ورقة 1: الملخص والمفاهيم — ${t}</b><br>
+    • <b>الفكرة الرئيسية:</b> استخرج العناوين الكبيرة واربط كل قاعدة بمثال واحد.<br>
+    • <b>المفاهيم الأساسية:</b> اكتب المصطلحات الجديدة + القوانين أو التواريخ المتكررة.<br>
+    • <b>خريطة ذهنية سريعة:</b> سبب ← نتيجة ← تطبيق عملي.
+  </div>
+  <div class="paper" style="border-color:#16a34a">
+    <b>📄 ورقة 2: المراجعة السريعة — ${t}</b><br>
+    • <b>سؤال متوقع:</b> قارن بين أهم مفهومين أو وضح العلاقة بينهما.<br>
+    • <b>تأكد إنك حافظ:</b> التعريف الأساسي + أهم استثناء في الدرس.<br>
+    • <b>خطة إتقان:</b> اقرأ الورقتين مرتين ثم حل 3 أسئلة بدون ما تبص في الحل.
+  </div>`;
+}
+
+function askAI(){
+  const q=qIn.value.trim();
+  const hasImg=!qPrev.classList.contains('hide');
+  if(!q && !hasImg){
+    qOut.classList.remove('hide');
+    qOut.innerText="اكتب سؤالك أو صوّر السؤال الأول عشان أساعدك.";
+    return;
+  }
+  db.solved++; save(); qOut.classList.remove('hide');
+
+  let tip="حدّد المعطيات والمطلوب بدقة، ثم اربطهم بالقاعدة الأساسية في الدرس.";
+  if(/عر[ّ]?ف|ما المقصود|ما هو/.test(q))
+    tip="ابدأ بذكر المصطلح العام ← ثم أهم خاصية تميزه ← ثم مثال قصير يوضح المعنى.";
+  else if(/قارن|الفرق/.test(q))
+    tip="اعمل جدول مقارنة من 3 صفوف: (التعريف – الأهمية/الوظيفة – مثال) لكل عنصر.";
+  else if(/علل|بم تفسر|لماذا|ليه/.test(q))
+    tip="اذكر السبب المباشر أولاً في جملة مختصرة، ثم اشرح النتيجة المترتبة عليه.";
+  else if(/احسب|مسأل|معادل|\+|\-|\*|\/|=/.test(q))
+    tip="خطوات الحل: 1) اكتب المعطيات بالوحدات 2) اكتب القانون 3) عوّض بالخطوات 4) اكتب الناتج بالوحدة.";
+  else if(/[a-zA-Z]{3,}/.test(q))
+    tip="ترجم الكلمات المفتاحية في الجملة، وحدد الزمن (Grammar) قبل اختيار الإجابة الصحيحة.";
+
+  qOut.innerHTML=`<b>🤖 تحليل المساعد الذكي (Offline):</b><br>
+  ${q?`• <b>السؤال:</b> ${q}<br>`:'• <b>تم إرفاق صورة سؤال</b><br>'}
+  • <b>طريقة الحل الدقيقة:</b> ${tip}<br>
+  • <b>مراجعة سريعة:</b> تأكد من الإجابة بقراءة السؤال مرة ثانية للتأكد إنك غطيت كل المطلوب.`;
+}
+
+window.addEventListener('beforeunload',()=>{if(inStudentSession) logExit()});
+syncLoginUI();
+if(db.student){logEnter();openStudent();}
+if(localStorage.getItem('tEnd')) runTick();
+setInterval(()=>{const d=new Date();if(d.getHours()===22&&d.getMinutes()===0)alert("🕙 حان موعد تقرير ولي الأمر اليومي (10:00 م)!");},60000);
+</script>
+</body>
+</html>
